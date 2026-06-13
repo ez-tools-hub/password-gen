@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Secure Password Generator</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg:       #080c14;
+  --surface:  #0f1522;
+  --card:     #141c2e;
+  --border:   #1e2d4a;
+  --blue:     #1d7aff;
+  --blue2:    #145fd4;
+  --green:    #00e5a0;
+  --green2:   #00b87f;
+  --text:     #e8eef8;
+  --muted:    #5a6e90;
+  --red:      #ff4757;
+  --yellow:   #ffd43b;
+  --radius:   10px;
+}
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Segoe UI', system-ui, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.page { width: 100%; max-width: 560px; padding: 0 18px 64px; }
+
+/* Ad slots */
+.ad-slot {
+  width: 100%; min-height: 90px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--muted); font-size: 11px; letter-spacing: .1em;
+  text-transform: uppercase; margin: 14px 0;
+}
+
+/* Header */
+header { text-align: center; padding: 44px 0 32px; }
+.shield {
+  width: 56px; height: 56px; margin: 0 auto 16px;
+  background: rgba(29,122,255,.12);
+  border: 1px solid rgba(29,122,255,.3);
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26px;
+}
+header h1 {
+  font-size: clamp(20px, 4.5vw, 28px); font-weight: 800;
+  letter-spacing: -.02em;
+}
+header h1 em { font-style: normal; color: var(--blue); }
+header p { font-size: 13px; color: var(--muted); margin-top: 6px; }
+
+/* Card */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 24px;
+  margin-bottom: 14px;
+}
+.card-label {
+  font-size: 10px; font-weight: 700; letter-spacing: .12em;
+  text-transform: uppercase; color: var(--muted); margin-bottom: 12px;
+}
+
+/* Password display */
+.pw-row {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 13px 14px;
+  margin-bottom: 14px;
+  transition: border-color .2s;
+}
+.pw-row:focus-within { border-color: rgba(29,122,255,.5); }
+#pwOutput {
+  flex: 1; font-family: 'Courier New', monospace;
+  font-size: 17px; font-weight: 700; color: var(--green);
+  letter-spacing: .08em; background: none; border: none;
+  outline: none; color: var(--green); caret-color: var(--green);
+  min-width: 0; width: 100%;
+  text-shadow: 0 0 10px rgba(0,229,160,.25);
+}
+.icon-btn {
+  background: none; border: none; cursor: pointer;
+  color: var(--muted); font-size: 18px; padding: 2px 4px;
+  border-radius: 6px; line-height: 1; transition: color .15s;
+  flex-shrink: 0;
+}
+.icon-btn:hover { color: var(--green); }
+.icon-btn.copied { color: var(--green); }
+
+/* Strength meter */
+.strength-wrap { margin-bottom: 4px; }
+.strength-bar-bg {
+  height: 5px; background: var(--bg);
+  border-radius: 4px; overflow: hidden; margin-bottom: 7px;
+}
+.strength-bar {
+  height: 100%; border-radius: 4px;
+  transition: width .35s ease, background .35s ease;
+  width: 0%;
+}
+.strength-meta {
+  display: flex; justify-content: space-between;
+  align-items: center;
+}
+.strength-label {
+  font-size: 12px; font-weight: 700; letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.strength-score { font-size: 12px; color: var(--muted); }
+
+/* Controls */
+.length-row {
+  display: flex; align-items: center; gap: 14px; margin-bottom: 18px;
+}
+.length-row label { font-size: 13px; color: var(--muted); white-space: nowrap; }
+input[type=range] {
+  flex: 1; height: 4px; accent-color: var(--blue);
+  cursor: pointer; background: var(--border);
+  border-radius: 4px; outline: none;
+}
+.length-val {
+  font-size: 14px; font-weight: 700; color: var(--blue);
+  min-width: 28px; text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.options-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+  margin-bottom: 18px;
+}
+.opt-label {
+  display: flex; align-items: center; gap: 9px;
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 11px 13px;
+  cursor: pointer; font-size: 13px; font-weight: 500;
+  transition: border-color .15s, background .15s;
+  user-select: none;
+}
+.opt-label:hover { border-color: rgba(29,122,255,.4); background: rgba(29,122,255,.04); }
+.opt-label input[type=checkbox] {
+  width: 16px; height: 16px; accent-color: var(--blue);
+  cursor: pointer; flex-shrink: 0;
+}
+.opt-label input:checked + span { color: var(--text); }
+.opt-label span { color: var(--muted); transition: color .15s; }
+
+/* Generate button */
+.gen-btn {
+  width: 100%; padding: 14px;
+  background: var(--blue); border: none; border-radius: var(--radius);
+  color: #fff; font-size: 15px; font-weight: 700; letter-spacing: .04em;
+  cursor: pointer; transition: background .15s, transform .1s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.gen-btn:hover { background: var(--blue2); }
+.gen-btn:active { transform: scale(.98); }
+
+/* Info pills */
+.info-row {
+  display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px;
+}
+.pill {
+  background: rgba(29,122,255,.08); border: 1px solid rgba(29,122,255,.18);
+  color: #7aaeff; font-size: 11px; font-weight: 600; letter-spacing: .06em;
+  padding: 4px 11px; border-radius: 20px;
+}
+
+/* Footer */
+footer {
+  text-align: center; font-size: 11px; color: #253450;
+  padding-top: 4px;
+}
+</style>
+</head>
+<body>
+
+<!-- AdSense Code Place -->
+<div class="ad-slot" style="max-width:560px;margin:14px 18px;">Advertisement</div>
+
+<div class="page">
+  <header>
+    <div class="shield">&#128274;</div>
+    <h1>Secure <em>Password</em> Generator</h1>
+    <p>Strong, random passwords generated instantly — never stored</p>
+  </header>
+
+  <!-- Output card -->
+  <div class="card">
+    <div class="card-label">Generated Password</div>
+    <div class="pw-row">
+      <input id="pwOutput" type="text" readonly value="" spellcheck="false" autocomplete="off" placeholder="Click Generate…">
+      <button class="icon-btn" id="visBtn" onclick="toggleVisibility()" title="Show / Hide">&#128065;</button>
+      <button class="icon-btn" id="copyBtn" onclick="copyPw()" title="Copy to clipboard">&#128203;</button>
+    </div>
+
+    <div class="strength-wrap">
+      <div class="strength-bar-bg">
+        <div class="strength-bar" id="strengthBar"></div>
+      </div>
+      <div class="strength-meta">
+        <span class="strength-label" id="strengthLabel" style="color:var(--muted)">—</span>
+        <span class="strength-score" id="strengthScore"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Controls card -->
+  <div class="card">
+    <div class="card-label">Settings</div>
+
+    <div class="length-row">
+      <label for="lengthSlider">Length</label>
+      <input type="range" id="lengthSlider" min="6" max="64" value="16" step="1" oninput="onLengthChange()">
+      <span class="length-val" id="lengthVal">16</span>
+    </div>
+
+    <div class="options-grid">
+      <label class="opt-label">
+        <input type="checkbox" id="optUpper" checked onchange="autoGenerate()">
+        <span>Uppercase <small style="opacity:.6">ABC</small></span>
+      </label>
+      <label class="opt-label">
+        <input type="checkbox" id="optLower" checked onchange="autoGenerate()">
+        <span>Lowercase <small style="opacity:.6">abc</small></span>
+      </label>
+      <label class="opt-label">
+        <input type="checkbox" id="optNums" checked onchange="autoGenerate()">
+        <span>Numbers <small style="opacity:.6">123</small></span>
+      </label>
+      <label class="opt-label">
+        <input type="checkbox" id="optSyms" checked onchange="autoGenerate()">
+        <span>Symbols <small style="opacity:.6">!@#</small></span>
+      </label>
+    </div>
+
+    <button class="gen-btn" onclick="generate()">
+      &#9881; Generate Password
+    </button>
+
+    <div class="info-row">
+      <span class="pill">&#128274; Client-side only</span>
+      <span class="pill">&#128683; Never transmitted</span>
+      <span class="pill">&#9989; Cryptographically random</span>
+    </div>
+  </div>
+
+  <!-- AdSense Code Place -->
+  <div class="ad-slot">Advertisement</div>
+
+  <footer>All passwords are generated locally in your browser. Nothing is sent to any server.</footer>
+</div>
+
+<script>
+const UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+const LOWER = 'abcdefghijklmnopqrstuvwxyz';
+const NUMS  = '0123456789';
+const SYMS  = '!@#$%^&*()-_=+[]{}|;:,.<>?';
+
+let hidden = false;
+let lastPw = '';
+
+function getOptions() {
+  return {
+    upper: document.getElementById('optUpper').checked,
+    lower: document.getElementById('optLower').checked,
+    nums:  document.getElementById('optNums').checked,
+    syms:  document.getElementById('optSyms').checked,
+    len:   parseInt(document.getElementById('lengthSlider').value),
+  };
+}
+
+function generate() {
+  const o = getOptions();
+  let pool = '';
+  if (o.upper) pool += UPPER;
+  if (o.lower) pool += LOWER;
+  if (o.nums)  pool += NUMS;
+  if (o.syms)  pool += SYMS;
+  if (!pool) { pool = LOWER; }
+
+  // Ensure at least one char from each selected set
+  const sets = [];
+  if (o.upper) sets.push(UPPER);
+  if (o.lower) sets.push(LOWER);
+  if (o.nums)  sets.push(NUMS);
+  if (o.syms)  sets.push(SYMS);
+
+  const arr = new Uint32Array(o.len);
+  crypto.getRandomValues(arr);
+  let pw = Array.from(arr, v => pool[v % pool.length]);
+
+  // Guarantee representation from each chosen set
+  const arr2 = new Uint32Array(sets.length);
+  crypto.getRandomValues(arr2);
+  sets.forEach((s, i) => {
+    const pos = arr2[i] % o.len;
+    const charArr = new Uint32Array(1);
+    crypto.getRandomValues(charArr);
+    pw[pos] = s[charArr[0] % s.length];
+  });
+
+  lastPw = pw.join('');
+  const out = document.getElementById('pwOutput');
+  out.type = hidden ? 'password' : 'text';
+  out.value = lastPw;
+
+  resetCopyBtn();
+  updateStrength(lastPw);
+}
+
+function updateStrength(pw) {
+  const bar   = document.getElementById('strengthBar');
+  const label = document.getElementById('strengthLabel');
+  const score = document.getElementById('strengthScore');
+
+  if (!pw) {
+    bar.style.width = '0%'; label.textContent = '—'; score.textContent = '';
+    return;
+  }
+
+  let pts = 0;
+  if (pw.length >= 8)  pts++;
+  if (pw.length >= 12) pts++;
+  if (pw.length >= 16) pts++;
+  if (pw.length >= 20) pts++;
+  if (/[A-Z]/.test(pw)) pts++;
+  if (/[a-z]/.test(pw)) pts++;
+  if (/[0-9]/.test(pw)) pts++;
+  if (/[^A-Za-z0-9]/.test(pw)) pts++;
+  if (/[^A-Za-z0-9].*[^A-Za-z0-9]/.test(pw)) pts++;
+
+  let pct, color, lbl;
+  if (pts <= 3)      { pct=20;  color='#ff4757'; lbl='Weak'; }
+  else if (pts <= 5) { pct=45;  color='#ff9f43'; lbl='Fair'; }
+  else if (pts <= 7) { pct=70;  color='#ffd43b'; lbl='Strong'; }
+  else               { pct=100; color='#00e5a0'; lbl='Excellent'; }
+
+  bar.style.width   = pct + '%';
+  bar.style.background = color;
+  label.textContent = lbl;
+  label.style.color = color;
+  score.textContent = pts + ' / 9 pts';
+}
+
+function onLengthChange() {
+  const v = document.getElementById('lengthSlider').value;
+  document.getElementById('lengthVal').textContent = v;
+  autoGenerate();
+}
+
+function autoGenerate() {
+  if (lastPw) generate();
+}
+
+function toggleVisibility() {
+  hidden = !hidden;
+  const out = document.getElementById('pwOutput');
+  out.type = hidden ? 'password' : 'text';
+  document.getElementById('visBtn').style.opacity = hidden ? '0.45' : '1';
+}
+
+function copyPw() {
+  if (!lastPw) return;
+  const done = () => {
+    const btn = document.getElementById('copyBtn');
+    btn.classList.add('copied');
+    btn.textContent = '✓';
+    btn.title = 'Copied!';
+    setTimeout(resetCopyBtn, 2000);
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(lastPw).then(done).catch(() => { fb(); done(); });
+  } else { fb(); done(); }
+}
+
+function fb() {
+  const ta = document.createElement('textarea');
+  ta.value = lastPw;
+  ta.style.cssText = 'position:fixed;left:-9999px;opacity:0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); } catch(e) {}
+  document.body.removeChild(ta);
+}
+
+function resetCopyBtn() {
+  const btn = document.getElementById('copyBtn');
+  btn.classList.remove('copied');
+  btn.textContent = '📋';
+  btn.title = 'Copy to clipboard';
+}
+
+// Auto-generate on load
+generate();
+</script>
+</body>
+</html>
